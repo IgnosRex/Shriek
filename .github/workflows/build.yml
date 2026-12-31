@@ -1,0 +1,29 @@
+name: Build shriek mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.6.0
+      - run: unzip -o shriek-source.zip -d work
+      - run: gradle build --no-daemon
+        working-directory: work
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shriek-jar
+          path: work/build/libs/*.jar
+      - name: Startup check
+        working-directory: work
+        env:
+          SHRIEK_CHECK: "1"
+        run: |
+          timeout 600 gradle runServer --no-daemon 2>&1 | tee check.log || true
+          grep -q "SHRIEK CHECK OK" check.log
+ 
